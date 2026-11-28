@@ -54,6 +54,11 @@ WEEKS_TO_SCAN = int(os.environ.get("WEEKS_TO_SCAN", "8"))
 # Timetable shows this when nothing is bookable.
 NO_SLOTS_MARKER = "inga lediga tider kunde hittas"
 
+# Opt-in escape hatch for when the booking site's TLS certificate is broken
+# (e.g. expired). Off by default: never bypass cert checks silently.
+IGNORE_CERT_ERRORS = os.environ.get("IGNORE_CERT_ERRORS", "").strip().lower() in (
+    "1", "true", "yes")
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
@@ -265,7 +270,13 @@ def check_availability() -> dict:
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(user_agent=USER_AGENT, locale="sv-SE")
+        ignore_cert = IGNORE_CERT_ERRORS
+        if ignore_cert:
+            print("  ! IGNORE_CERT_ERRORS=1: TLS certificate errors are being "
+                  "ignored. Remove the flag once the site's cert is fixed.",
+                  flush=True)
+        ctx = browser.new_context(user_agent=USER_AGENT, locale="sv-SE",
+                                  ignore_https_errors=ignore_cert)
         page = ctx.new_page()
         page.set_default_timeout(20_000)
 
@@ -429,9 +440,17 @@ def main() -> int:
 
     if res["error"]:
         print(f"  ! error: {res['error']}", flush=True)
+        title = "passport watcher: run error"
+        body = f"The check errored (not a slot signal): {res['error']}"
+        if "ERR_CERT_" in str(res["error"]):
+            title = "passport watcher: site certificate invalid"
+            body = ("The booking site's TLS certificate is invalid (likely "
+                    "expired), so the check could not load the page. If you "
+                    "accept the risk, set repo variable IGNORE_CERT_ERRORS=1 "
+                    "to bypass until it's renewed.\n\n" + body)
         notify(
-            "passport watcher: run error",
-            f"The check errored (not a slot signal): {res['error']}",
+            title,
+            body,
             topic_env="NTFY_DEBUG_TOPIC",
             priority="low",
             tags="warning",

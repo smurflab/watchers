@@ -61,6 +61,9 @@ jobs:
           # Separate quiet channel for health noise (inconclusive runs / errors).
           # Optional -- if unset, those are logged only, no push.
           NTFY_DEBUG_TOPIC: ${{ secrets.NTFY_PASSPORT_DEBUG }}
+          # Opt-in: set repo variable IGNORE_CERT_ERRORS=1 to bypass TLS cert
+          # errors (e.g. the site's cert expired). Unset it once fixed.
+          IGNORE_CERT_ERRORS: ${{ vars.IGNORE_CERT_ERRORS }}
           # Gist KV for de-dup state: persists across self-loop handoffs so a
           # still-open slot pings exactly once, ever (not once per handoff).
           # Both must be set to activate; otherwise it falls back to a temp file.
