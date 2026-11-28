@@ -1,5 +1,12 @@
 # passport slot watcher
 
+> **⏸ Paused (2026-11-28).** The `passport` workflow is disabled in GitHub
+> Actions (Actions → passport → "…" → Disable workflow), not removed. To resume:
+> `gh workflow enable passport.yml --repo smurflab/watchers`, then trigger a run
+> by hand (Actions → passport → Run workflow) to restart the 5-min self-loop.
+> Note: commenting out `schedule:` alone would not stop it, because each run
+> re-dispatches the next one.
+
 Runs a headless check of the Ventus booking system for the Embassy of Sweden in
 London (**Passansökan**) every ~5 minutes on GitHub Actions, and sends a **push
 notification to your phone** (via [ntfy.sh](https://ntfy.sh)) when appointment
